@@ -132,7 +132,11 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 .sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:4px;background:var(--deep);padding:5px;border-radius:999px;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);direction:rtl;max-width:calc(100% - 24px);overflow-x:auto}
 .sw a{color:#d6cdb0;text-decoration:none;padding:9px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
 .sw a.on{background:var(--cream);color:var(--deep);font-weight:600}
-.sw .tag{color:#9c8a7a;font-size:12px;padding:9px 8px 9px 4px;white-space:nowrap}
+.sw button{border:0;background:transparent;color:#d6cdb0;padding:9px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
+.sw button.on{background:var(--cream);color:var(--deep);font-weight:600}
+.swm{position:fixed;bottom:calc(68px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:31;background:var(--deep);border-radius:16px;padding:6px;display:grid;min-width:170px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55);direction:rtl}
+.swm a{color:#d6cdb0;text-decoration:none;padding:11px 16px;border-radius:10px;font-size:15px}
+.swm a.on,.swm a:hover{background:#3a392a;color:var(--cream)}
 /* pos */
 .pos{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px max(2vw,16px);align-items:start}
 @media(max-width:900px){.pos{grid-template-columns:1fr}}
@@ -604,14 +608,17 @@ function render(){
  const ae=document.activeElement;if(ae&&ae.matches?.('input,select,textarea')&&$('#app').contains(ae)&&ae.type!=='checkbox'){pend=true;return}
  pend=false;const y=scrollY;
  const V={site:vSite,pos:vPos,card:vCard,stock:vStock,hr:vHR,admin:vAdmin}[view]||vSite;
- $('#app').innerHTML=V()+`<nav class="sw" aria-label="أجزاء الديمو"><span class="tag">ديمو</span>${[['site','الموقع'],['pos','الكاشير'],['card','الولاء'],['stock','المخزون'],['hr','الموظفين'],['admin','الإدارة']].map(([k,n])=>`<a href="#${k}" class="${view===k?'on':''}">${n}</a>`).join('')}</nav>`;
+ const MAIN=[['site','الموقع'],['pos','الكاشير'],['card','الولاء']],MORE=[['stock','المخزون'],['hr','الموظفين'],['admin','الإدارة']];const inMore=MORE.find(m=>m[0]===view);
+ $('#app').innerHTML=V()+`<nav class="sw" aria-label="أجزاء الديمو">${MAIN.map(([k,n])=>`<a href="#${k}" class="${view===k?'on':''}">${n}</a>`).join('')}<button class="${inMore?'on':''}" data-more aria-expanded="${!!UI.more}">${inMore?inMore[1]:'المزيد'} <span style="font-size:10px">▴</span></button></nav>${UI.more?`<div class="swm">${MORE.map(([k,n])=>`<a href="#${k}" class="${view===k?'on':''}">${n}</a>`).join('')}</div>`:''}`;
  scrollTo(0,y);
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend)render()},0));
-addEventListener('hashchange',()=>{view=(location.hash||'#site').slice(1);scrollTo(0,0);render()});
+addEventListener('hashchange',()=>{view=(location.hash||'#site').slice(1);UI.more=false;scrollTo(0,0);render()});
 const saveCfg=c=>put('config','main',c);
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button,a,[data-close]');if(!b)return;const d=b.dataset;
+ if('more' in d){UI.more=!UI.more;render();return}
+ if(UI.more&&!('more' in d)){UI.more=false}
  if(d.go){e.preventDefault();document.getElementById(d.go)?.scrollIntoView({behavior:'smooth'});return}
  if(d.cat){UI.cat=d.cat;render()}
  if(d.add){UI.cart[d.add]=(UI.cart[d.add]||0)+1;if(view==='site'&&!UI.open)toast('أضيف '+BYID[d.add].ar);render()}
